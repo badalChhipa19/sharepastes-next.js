@@ -1,66 +1,91 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
+import { useRef, useState } from "react";
+import styles from "./page.module.css"; // import CSS module
 
 export default function Home() {
+  const contentRef = useRef(null);
+  const ttlRef = useRef(null);
+  const viewsRef = useRef(null);
+  const [resultUrl, setResultUrl] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const body = {
+      content: contentRef.current.value,
+      ttl_seconds: ttlRef.current.value
+        ? Number(ttlRef.current.value)
+        : undefined,
+      max_views: viewsRef.current.value
+        ? Number(viewsRef.current.value)
+        : undefined,
+    };
+
+    try {
+      const response = await fetch("/api/pastes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        setResultUrl(data.url);
+      } else {
+        alert(data.error || "Failed to create paste");
+      }
+    } catch (err) {
+      console.error("Error creating paste:", err);
+      alert("Server error, check backend logs");
+    }
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <>
+      <form onSubmit={handleSubmit} className={styles.pasteForm}>
+        <label htmlFor="content">Paste Content</label>
+        <textarea ref={contentRef} id="content" name="content" required />
+
+        <label htmlFor="ttl_seconds">Expire After (seconds)</label>
+        <input
+          ref={ttlRef}
+          id="ttl_seconds"
+          name="ttl_seconds"
+          type="number"
+          min="1"
         />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
+
+        <label htmlFor="max_views">Max Views</label>
+        <input
+          ref={viewsRef}
+          id="max_views"
+          name="max_views"
+          type="number"
+          min="1"
+        />
+
+        <button type="submit">Create Paste</button>
+      </form>
+
+      {resultUrl && (
+        <div className={styles.pasteLink}>
+          <p>Paste created! Share this link:</p>
+          <div className={styles.linkBox}>
+            <a href={resultUrl} target="_blank" rel="noopener noreferrer">
+              {resultUrl}
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(resultUrl);
+                alert("Link copied to clipboard!");
+              }}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              Copy
+            </button>
+          </div>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+    </>
   );
 }

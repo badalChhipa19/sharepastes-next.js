@@ -1,0 +1,35 @@
+.pasteView {
+  max-width: 600px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: #f9fafb;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  font-family: system-ui, sans-serif;
+}
+
+.pasteView h1 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #1f2937;
+}
+
+.error {
+  color: #dc2626;
+  text-align: center;
+  font-weight: 600;
+}
+
+.pasteBox {
+  background: #ffffff;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+.pasteBox pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}

@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SharePastes - Next.js
 
-## Getting Started
+A simple paste‑sharing application built with **Next.js App Router** and **Redis**.  
+Users can create text pastes with optional expiry (TTL) and view limits, then share a unique link to view them.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 🚀 Run Locally
+
+### Prerequisites
+
+- Node.js (>= 18)
+- Redis server running locally or accessible via `REDIS_URL`
+
+### Steps
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/badalChhipa19/sharepastes-next.git
+   cd sharepastes-next
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Start the Next.js dev server:
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:3000` [(localhost in Bing)](https://www.bing.com/search?q="http%3A%2F%2Flocalhost%3A3000%2F") in your browser.
+
+---
+
+## 🗄️ Persistence Layer
+
+- **Redis** stores all pastes.
+- Each paste includes:
+  - `content` (text body)
+  - `ttl_seconds` (optional expiry in seconds)
+  - `max_views` (optional view limit)
+  - `views_used` (counter)
+  - `created_at` (timestamp, deterministic for testing)
+- Redis keys use `EX` for TTL and are updated on each view.
+- When a paste expires (time or views), it is deleted and API returns `404` or `410`.
+
+---
+
+## ⚙️ API Endpoints
+
+- `POST /api/pastes` → Create a new paste
+- `GET /api/pastes/:id` → Retrieve a paste by ID (enforces TTL and view limits)
+- `GET /api/healthz` → Health check (verifies Redis connectivity)
+
+### Deterministic Expiry Testing
+
+When `TEST_MODE=1` is set in environment variables, you can override the current time with a header:
+
+```
+x-test-now-ms: <timestamp in ms>
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This makes expiry logic reproducible in tests.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🎨 UI
 
-## Learn More
+- **Create Paste Page (`/`)**: Form to submit paste content, TTL, and max views.
+- **View Paste Page (`/p/:id`)**: Displays paste content, remaining views, and expiry info.
+- **404 Page**: Shown for invalid frontend routes (Next.js provides a default, or you can customize via `src/app/not-found.js`).
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📌 Deployment Note
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This project is designed for **Vercel**:
 
-## Deploy on Vercel
+- API routes (`/api/...`) run as serverless functions.
+- Pages (`/`, `/p/[id]`) are rendered by Next.js.
+- Environment variables required:
+  - `REDIS_URL` → Redis connection string
+  - `TEST_MODE` → `1` for deterministic testing
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 📝 Design Decisions
+
+- **Next.js App Router**: File‑based routing replaces Express; no manual route wiring needed.
+- **Relative API calls**: Frontend uses `fetch("/api/...")` so it works seamlessly in local and hosted environments.
+- **Deterministic expiry**: Added `x-test-now-ms` header support for reproducible tests.
+- **Health check**: `/api/healthz` endpoint ensures Redis and serverless functions are healthy.
+
